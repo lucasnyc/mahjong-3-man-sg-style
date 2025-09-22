@@ -1,10 +1,10 @@
+
 import sqlite3
 import os
 import platform
 from datetime import datetime
 import inquirer
 from inquirer import themes
-
 
 DB_FILE = "mahjong_scores.db"
 
@@ -20,12 +20,12 @@ def setup_database():
     cursor.execute("CREATE TABLE IF NOT EXISTS players (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE)")
     cursor.execute("CREATE TABLE IF NOT EXISTS sessions (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)")
     cursor.execute("""CREATE TABLE IF NOT EXISTS rounds (
-        id INTEGER PRIMARY KEY,
-        session_id INTEGER,
-        player1_id INTEGER, player2_id INTEGER, player3_id INTEGER,
-        player1_delta REAL, player2_delta REAL, player3_delta REAL,
-        description TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (session_id) REFERENCES sessions (id) ON DELETE CASCADE,
+        id INTEGER PRIMARY KEY, 
+        session_id INTEGER, 
+        player1_id INTEGER, player2_id INTEGER, player3_id INTEGER, 
+        player1_delta REAL, player2_delta REAL, player3_delta REAL, 
+        description TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, 
+        FOREIGN KEY (session_id) REFERENCES sessions (id) ON DELETE CASCADE, 
         FOREIGN KEY (player1_id) REFERENCES players (id),
         FOREIGN KEY (player2_id) REFERENCES players (id),
         FOREIGN KEY (player3_id) REFERENCES players (id))
@@ -71,6 +71,7 @@ class MahjongTracker:
                 available_players = [p for p in all_players if p[0] not in [sp[0] for sp in selected_players]]
                 
                 choices = [(name, pid) for pid, name in available_players]
+                
                 choices.append(("Add a new player", 'new'))
                 
                 questions = [inquirer.List('player', message="Choose a player", choices=choices, carousel=True)]
@@ -81,7 +82,7 @@ class MahjongTracker:
                 if answer['player'] == 'new':
                     new_name_q = [inquirer.Text('name', message="Enter the new player's name")]
                     new_name_answer = inquirer.prompt(new_name_q, theme=self.theme)
-                    if new_name_answer:
+                    if new_name_answer and new_name_answer['name']: 
                         new_player = self.add_player(new_name_answer['name'])
                         if new_player: selected_players.append(new_player)
                 else:
@@ -97,15 +98,12 @@ class MahjongTracker:
                 confirm_answer = inquirer.prompt(confirm_q, theme=self.theme)
                 action = confirm_answer.get('action')
 
-                if action == 'Start Game':
-                    return selected_players
+                if action == 'Start Game': return selected_players
                 elif action == 'Remove a player':
                     remove_q = [inquirer.List('remove', message="Who to remove?", choices=[(p[1], p[0]) for p in selected_players])]
                     remove_answer = inquirer.prompt(remove_q, theme=self.theme)
-                    if remove_answer:
-                        selected_players = [p for p in selected_players if p[0] != remove_answer['remove']]
-                else:
-                    return []
+                    if remove_answer: selected_players = [p for p in selected_players if p[0] != remove_answer['remove']]
+                else: return []
 
     # --- Game Session Management ---
     def start_game_session(self, players):
@@ -126,13 +124,12 @@ class MahjongTracker:
         self.conn.commit()
 
     def delete_sessions(self, session_ids):
-        if not inquirer.prompt([inquirer.Confirm('confirm', message=f"Really delete {len(session_ids)} session(s)? This is permanent.", default=False)], theme=self.theme).get('confirm'):
-            return
+        if not inquirer.prompt([inquirer.Confirm('confirm', message=f"Really delete {len(session_ids)} session(s)? This is permanent.", default=False)], theme=self.theme).get('confirm'): return
         self.cursor.executemany("DELETE FROM sessions WHERE id = ?", [(sid,) for sid in session_ids])
         self.conn.commit()
         print(f"Deleted {len(session_ids)} session(s).")
 
-    # --- Calculation Engine (omitted for brevity, no changes) ---
+    # --- Calculation Engine ---
     def calculate_gang(self, declarer_id, player_ids, gang_type, provider_id=None):
         deltas = {pid[0]: 0.0 for pid in player_ids}
         if gang_type == 'ming_self_drawn':
@@ -147,7 +144,7 @@ class MahjongTracker:
                 if pid != declarer_id: deltas[pid] = -1.0
         return deltas
 
-    def calculate_win(self, player_ids, winner_id, fan, fei, win_type, discarder_id=None, bao_id=None):
+    def calculate_win(self, player_ids, winner_id, fan, fei, win_type, discarder_id=None, bao_id=None, loser_hands=None):
         deltas = {pid: 0.0 for pid in player_ids}
         fan_value, fei_value = 0.1, 0.5
         fei_payment = fei * fei_value
@@ -168,6 +165,23 @@ class MahjongTracker:
             deltas[discarder_id] = -discarder_payment
             other_loser_id = [pid for pid in losers_ids if pid != discarder_id][0]
             deltas[other_loser_id] = -other_loser_payment
+        
+        if loser_hands:
+            l1_id, l2_id = losers_ids[0], losers_ids[1]
+            l1_fan, l1_fei = loser_hands[l1_id]['fan'], loser_hands[l1_id]['fei']
+            l2_fan, l2_fei = loser_hands[l2_id]['fan'], loser_hands[l2_id]['fei']
+            
+            l1_val = (l1_fan * fan_value + l1_fei * fei_value) if l1_fan >= 5 else (l1_fei * fei_value)
+            l2_val = (l2_fan * fan_value + l2_fei * fei_value) if l2_fan >= 5 else (l2_fei * fei_value)
+
+            if l1_val > l2_val:
+                diff = l1_val - l2_val
+                deltas[l1_id] += diff
+                deltas[l2_id] -= diff
+            elif l2_val > l1_val:
+                diff = l2_val - l1_val
+                deltas[l2_id] += diff
+                deltas[l1_id] -= diff
         return deltas
 
     def calculate_draw(self, players, fei_counts):
@@ -214,8 +228,7 @@ class MahjongTracker:
         clear_screen()
         self.cursor.execute("SELECT id, name, created_at FROM sessions ORDER BY created_at DESC")
         sessions = self.cursor.fetchall()
-        if not sessions:
-            print("No sessions found."); input("Press Enter to return..."); return
+        if not sessions: print("No sessions found."); input("Press Enter to return..."); return
         
         choices = [(f"{name} ({created_at})", sid) for sid, name, created_at in sessions]
         choices.extend([("Delete a session...", 'delete'), ("Back to Main Menu", 'back')])
@@ -225,8 +238,7 @@ class MahjongTracker:
         choice = answer.get('session')
 
         if choice == 'back' or not choice: return
-        if choice == 'delete':
-            self.handle_delete_session(); return
+        if choice == 'delete': self.handle_delete_session(); return
 
         session_id = choice
         self.cursor.execute("SELECT player1_id, player2_id, player3_id FROM rounds WHERE session_id = ? ORDER BY created_at ASC LIMIT 1", (session_id,))
@@ -243,8 +255,7 @@ class MahjongTracker:
         
         questions = [inquirer.Checkbox('delete_sessions', message="Select sessions to DELETE (space to select, enter to confirm)", choices=[(f"{name} ({created_at})", sid) for sid, name, created_at in sessions])]
         answers = inquirer.prompt(questions, theme=self.theme)
-        if answers and answers['delete_sessions']:
-            self.delete_sessions(answers['delete_sessions'])
+        if answers and answers['delete_sessions']: self.delete_sessions(answers['delete_sessions'])
         input("Press Enter to return...")
 
     def recalculate_session_scores(self, session_id, p_ids):
@@ -301,14 +312,14 @@ class MahjongTracker:
         winner_id, winner_name = answer['winner'], [p[1] for p in players if p[0] == answer['winner']][0]
         
         num_questions = [
-            inquirer.Text('fan', message=f"Fan count for {winner_name} (5-10)", validate=lambda _, x: 5 <= int(x) <= 10 if x.isdigit() else False),
-            inquirer.Text('fei', message=f"Fei count for {winner_name} (0-4)", validate=lambda _, x: 0 <= int(x) <= 4 if x.isdigit() else False)
+            inquirer.List('fan', message=f"Fan count for {winner_name}", choices=list(range(5, 11)), carousel=True),
+            inquirer.List('fei', message=f"Fei count for {winner_name}", choices=list(range(0, 5)), carousel=True)
         ]
         num_answers = inquirer.prompt(num_questions, theme=self.theme)
         if not num_answers: return
-        fan, fei = int(num_answers['fan']), int(num_answers['fei'])
+        fan, fei = num_answers['fan'], num_answers['fei']
 
-        win_type, discarder_id, bao_id = None, None, None
+        win_type, discarder_id, bao_id, loser_hands = None, None, None, None
         description = f"Win: {winner_name} ({fan} fan, {fei} fei)"
 
         if fan >= 10:
@@ -317,7 +328,7 @@ class MahjongTracker:
                 bao_q = [inquirer.List('bao_player', message="Who is responsible?", choices=bao_choices)]
                 bao_answer = inquirer.prompt(bao_q, theme=self.theme)
                 if not bao_answer: return
-                bao_id, bao_name = bao_answer['bao_player'] , [p[1] for p in players if p[0] == bao_answer['bao_player']][0]
+                bao_id, bao_name = bao_answer['bao_player'], [p[1] for p in players if p[0] == bao_answer['bao_player']][0]
                 description += f" (Bao by {bao_name})"
         
         if not bao_id:
@@ -336,8 +347,25 @@ class MahjongTracker:
                 discarder_id, discarder_name = discarder_answer['discarder'] , [p[1] for p in players if p[0] == discarder_answer['discarder']][0]
                 description += f" (from {discarder_name})"
 
+        losers = [p for p in players if p[0] != winner_id]
+        if inquirer.prompt([inquirer.Confirm('calc_losers', message="Calculate hands for the two losers?", default=False)], theme=self.theme).get('calc_losers'):
+            loser_hands = {}
+            loser_questions = []
+            for loser_id, loser_name in losers:
+                loser_questions.append(inquirer.List(f"{loser_id}_fan", message=f"Fan for {loser_name}", choices=list(range(0, 11)), default=0, carousel=True))
+                loser_questions.append(inquirer.List(f"{loser_id}_fei", message=f"Fei for {loser_name}", choices=list(range(0, 5)), default=0, carousel=True))
+            
+            loser_answers = inquirer.prompt(loser_questions, theme=self.theme)
+            if loser_answers:
+                for loser_id, _ in losers:
+                    loser_hands[loser_id] = {
+                        'fan': loser_answers[f"{loser_id}_fan"],
+                        'fei': loser_answers[f"{loser_id}_fei"]
+                    }
+                description += " (losers calculated)"
+
         p_ids = [p[0] for p in players]
-        deltas = self.calculate_win(p_ids, winner_id, fan, fei, win_type, discarder_id, bao_id)
+        deltas = self.calculate_win(p_ids, winner_id, fan, fei, win_type, discarder_id, bao_id, loser_hands)
         self.record_transaction(session_id, players, deltas, description)
         for pid, delta in deltas.items(): session_scores[pid] += delta
 
