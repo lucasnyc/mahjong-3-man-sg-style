@@ -8,4 +8,3 @@ Enhancements as below:
   2. Navigation improvement - all navigations within the program can be completed with arrow keys + "return" key.
   3. No calculations - Mental math is fairly important during excel tracking, "fan" and "fei" and winning hand had to be computed in the matter of seconds in order not to affect the game flow. With the program, now everyone can watch while the user navigate, choosing the winner, the number of "fan", the number of "fei". Calculate the nett payout between the losers. Well, tradeoff appears everywhere when we wants additional functionality.
   4. It has a nice intro splash screen with colored ascii characters as above.
-  5. 
