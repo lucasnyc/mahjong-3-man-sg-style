@@ -23,12 +23,12 @@ def setup_database():
     cursor.execute("CREATE TABLE IF NOT EXISTS players (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE)")
     cursor.execute("CREATE TABLE IF NOT EXISTS sessions (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)")
     cursor.execute("""CREATE TABLE IF NOT EXISTS transactions (
-        id INTEGER PRIMARY KEY, 
-        session_id INTEGER, 
-        match_number INTEGER NOT NULL, 
-        player1_id INTEGER, player2_id INTEGER, player3_id INTEGER, 
-        player1_delta REAL, player2_delta REAL, player3_delta REAL, 
-        description TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, 
+        id INTEGER PRIMARY KEY,
+        session_id INTEGER,
+        match_number INTEGER NOT NULL,
+        player1_id INTEGER, player2_id INTEGER, player3_id INTEGER,
+        player1_delta REAL, player2_delta REAL, player3_delta REAL,
+        description TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (session_id) REFERENCES sessions (id) ON DELETE CASCADE)
     """)
     cursor.execute("PRAGMA foreign_keys = ON;")
@@ -53,12 +53,142 @@ class MahjongTracker:
     # --- Main Flow & Screens ---
     def display_splash_screen(self):
         clear_screen()
-        zhong = (self.RED,  "$$$$$$$$", "$   $$$$$   $", "$      $$      $", "$   $$$$$   $", "$   $   $   $   $", "$   $$$$$   $", "$      $$      $", "$   $$$$$   $", "$$$$$$$$")
-        fa = (self.GREEN,   "$$$$$$$$", "$    $$$$    $", "$    $     $    $", "$    $$$$    $", "$    $   $ $    $", "$    $  $   $   $", "$    $ $     $  $", "$    $$     $$", "$$$$$$$$")
-        bai = (self.WHITE,  "$$$$$$$$", "$               $", "$   $$$$$   $", "$   $       $   $", "$   $       $   $", "$   $       $   $", "$   $$$$$   $", "$               $", "$$$$$$$$")
+        zhong = (self.RED,
+                 "                        ...                                 ",
+                 "                       =***+-                               ",
+                 "                      +*****+.                              ",
+                 "                      +-*****+                              ",
+                 "                      = ******                              ",
+                 "                        *****-                              ",
+                 "                        *****.                              ",
+                 "                       .*****=:::----=+++:                  ",
+                 "                       -*******************=.               ",
+                 "                    .:=*********++=: .*******+:             ",
+                 "                 .-+*********+.      -*********.            ",
+                 "      =.       :+************.      =*********+             ",
+                 "      +*-    :+******++*****+     .+*********-.             ",
+                 "      -**+..=****=:.   =****-    :*********-.               ",
+                 "      .****+***+.      -****=  .=********-.                 ",
+                 "       +******+        -*****:-********-.                   ",
+                 "       =******.        =*************:                      ",
+                 "       :*****+   .:::-=*************-                       ",
+                 "        ******--+********************:                      ",
+                 "        -*********************+++****.                      ",
+                 "         =*****=*************:    ...                       ",
+                 "          -***=  :--:.:*****+                               ",
+                 "           .+*=        *****=                               ",
+                 "             .         *****:                               ",
+                 "                       *****.                               ",
+                 "                       +****                                ",
+                 "                       +***+                                ",
+                 "                       +***=                                ",
+                 "                       =***-                                ",
+                 "                       =***:                                ",
+                 "                       -***:                                ",
+                 "                       -***.                                ",
+                 "                       :***                                 ",
+                 "                        **=                                 ",
+                 "                        =*-                                 ",
+                 "                        .*.                                 ",
+                 "                         .                                  ")
+        fa = (self.GREEN,
+                "                                                            ",
+                "                            :=-.                            ",
+                "                 ::         *##*:                           ",
+                "               .+##+.       *###*:                          ",
+                "              -*####=      .*#####+.                        ",
+                "            :*######*    .=*##*=-+##=.                      ",
+                "           .=+++#####   :*###+.  =###*:                     ",
+                "               .*###*  :*####=.:=######=                    ",
+                "               +####- .**+=#######*+==**:                   ",
+                "              =####-  .:  .######*.    .                    ",
+                "             =###*-     .-*######+                          ",
+                "           :+###*-    :=**=-:.:+##+.                        ",
+                "        .=*####*:    :=:.       =###=.                      ",
+                "        .*####*:           .:--. :*###+:                    ",
+                "         :*##+. .-++-  .=+*####*. .+####*=.                 ",
+                "        .*##+. -**##*  -##*==###=   =######*=:.             ",
+                "       :***= .*####*.  =##: .##+.    -*########+-.          ",
+                "      :***:  .*###*.   +#+  +#-       .*#########*=.        ",
+                "     :**+.    -###+.  .*#- .#*: -==.   .=*#****++=-.        ",
+                "    :**=.     =####*. :**  :#######-                        ",
+                "   .**-    =+*#####=  -*:   :-===-:.                        ",
+                "    :.     :=*####+                                         ",
+                "            :*####*   :++****###*=.                         ",
+                "          :+*#####*:  :+++++######*=                        ",
+                "         :***######=  ..    *####++=.                       ",
+                "         .===+**#**- .******####:                           ",
+                "              .****.  .-*#######:                           ",
+                "        .      -**=     +########+-.                        ",
+                "        *+:    +**.   .**#*+--*####*=:                      ",
+                "        :**+==***:   .+**+:    -*####*.                     ",
+                "         :******-   :***=       .+*##*+                     ",
+                "          *****-  :+**=.          =**#*.                    ",
+                "          ***+:  .=-:.             :+**.                    ",
+                "          =-:                                               ",
+                "                                                            ",
+                "                                                            ",
+                "                                                            ",
+                "                                                            ")
+        bai = (self.WHITE,
+                "                                                         ",
+                "                                                         ",
+                "        -+************************************+=:        ",
+                "      =###########################################:      ",
+                "      *####*=:............................:-+#####+      ",
+                "      *###+  .:-=========================-:  .####*      ",
+                "      *###. :####*++*###############*+==+###. -###*      ",
+                "      *###  +#+.   .+##+=----:::-+##+.    +#+ .%##*      ",
+                "      *###  *+    :##-            .=##-   .%+ .%##*      ",
+                "      *##*  *=  .+##:               .*#+. .%+  %##*      ",
+                "      *##*  ** :*#*:                  -##:-#+  %##*      ",
+                "      *##*  *#=##-                     :####+  %##*      ",
+                "      *##*  *###:                       .*##+  %##*      ",
+                "      *##*  *##:                         .##*  %##*      ",
+                "      *##*  *##                           ##*  %##*      ",
+                "      *##*  *##                           ##*  %##*      ",
+                "      *##*  *#*                           ##*  %##*      ",
+                "      *##*  *#*                           ##*  %##*      ",
+                "      +##+  *##                           ##*  %##*      ",
+                "      +##+  *##                           ##*  %##*      ",
+                "      +##+  *##                           ##*  %##*      ",
+                "      +##*  *##                           ##*  %##*      ",
+                "      +##*  *##                           ##*  %##*      ",
+                "      +##*  *##=                         .##*  %##*      ",
+                "      +##*  *###=                       .+##*  %##*      ",
+                "      +##*  *#*##+                    .-##*#*  %##*      ",
+                "      +##*  *%.:*#*.                 -##*.-#*  %##+      ",
+                "      +##*  *#  .+##:               -##=  :%*  %##+      ",
+                "      +##*  *#    :*#=             -##:   :%* .%##+      ",
+                "      +###  +#=    .+#*------:::-=*#+.   .+#+ .%##+      ",
+                "      +###. .###*++**###############*++++##*. =###+      ",
+                "      +###*.  -==========================-:  -####+      ",
+                "      +#####*==---------------------------=+######=      ",
+                "      :##########################################*.      ",
+                "       .=+*************************************+-        ",
+                "                                                         ",
+                "                                                         ",
+                "                                                                                                 ")
         print()
-        for i in range(1, len(zhong)):
-            print(f"    {zhong[0]}{zhong[i]:<20}{fa[0]}{fa[i]:<20}{bai[0]}{bai[i]:<20}")
+        print(self.RESET + "┌" + "─"*179 + "┐" + self.RESET)
+        max_len = max(len(zhong), len(fa), len(bai))
+        for i in range(1, max_len):
+            line = self.RESET + "│ "
+            if i < len(zhong):
+                line += f"{zhong[0]}{zhong[i]:<20}"
+            else:
+                line += " " * 20
+            if i < len(fa):
+                line += f"{fa[0]}{fa[i]:<20}"
+            else:
+                line += " " * 20
+            if i < len(bai):
+                line += f"{bai[0]}{bai[i]:<20}"
+            else:
+                line += " " * 20
+            line += self.RESET + " │" + self.RESET
+            print(line)
+        print(self.RESET + "└" + "─"*179 + "┘" + self.RESET)
         print(self.RESET)
         input("\n\nWelcome to the Mahjong Score Tracker. Press Enter to continue...")
 
@@ -82,7 +212,7 @@ class MahjongTracker:
         print("--- Clear All Match History and Stats ---")
         print(f"{self.RED}WARNING: This action is irreversible and will delete all session and transaction data.{self.RESET}")
         confirm = inquirer.prompt([inquirer.Confirm('confirm', message="Are you sure you want to proceed?", default=False)], theme=self.theme).get('confirm')
-        
+
         if confirm:
             try:
                 self.cursor.execute("DELETE FROM transactions")
@@ -109,19 +239,19 @@ class MahjongTracker:
         print(f"--- Current Match #{context['current_match']} ---")
         transactions = self.get_transactions_for_match(context['session_id'], context['current_match'])
         if not transactions: print("No transactions yet for this match.")
-        else: 
+        else:
             for t in transactions: print(f"- {t['description']}")
         self.view_session_totals(context['players'], context['session_scores'])
-        choices = ['Record a Win (ends match)', 'Record a Draw (ends match)', 'Record a Gang', 'Record a Four of a Kind', 'View Session History', 'End Game Session']
+        choices = ['Win', 'Draw', 'Gang', 'Four of a Kind (animal or clown)', 'View Session History', 'End Game Session']
         q = [inquirer.List('action', message="Action", choices=choices, carousel=True)]
         a = inquirer.prompt(q, theme=self.theme)
         action = a.get('action') if a else 'End Game Session'
-        if action == 'Record a Win (ends match)':
+        if action == 'Win':
             if self.handle_win(context): context['current_match'] += 1
-        elif action == 'Record a Draw (ends match)':
+        elif action == 'Draw':
             if self.handle_draw(context): context['current_match'] += 1
-        elif action == 'Record a Gang': self.handle_gang(context)
-        elif action == 'Record a Four of a Kind': self.handle_four_of_a_kind(context)
+        elif action == 'Gang': self.handle_gang(context)
+        elif action == 'Four of a Kind (animal or clown)': self.handle_four_of_a_kind(context)
         elif action == 'View Session History': self.view_match_history(context['session_id'])
         elif action == 'End Game Session': return False
         return True
@@ -201,7 +331,7 @@ class MahjongTracker:
                 if not answer or answer['player'] == 'cancel': return []
                 if answer['player'] == 'new':
                     new_name_answer = inquirer.prompt([inquirer.Text('name', message="Enter the new player's name")], theme=self.theme)
-                    if new_name_answer and new_name_answer['name']: 
+                    if new_name_answer and new_name_answer['name']:
                         new_player = self.add_player(new_name_answer['name'])
                         if new_player: selected_players.append(new_player)
                 else:
@@ -249,7 +379,8 @@ class MahjongTracker:
             fan_answer = inquirer.prompt([inquirer.List('fan', message=f"Fan count for {winner_name}", choices=list(range(5, 10)) + ["Back"], carousel=True)], theme=self.theme)
             if not fan_answer or fan_answer['fan'] == "Back": return False
             fan = fan_answer['fan']
-        description = f"Win: {winner_name} ({hand_type}, {fan} fan, {fei} fei)"
+        description = f"Win: {winner_name} ({hand_type}, {fan} fan, {fei} fei) type={win_type} discarder={discarder_id} bao={bao_id}"
+        clear_screen()
         loser_settlement = None
         l1_id, l1_name = losers[0]
         l2_id, l2_name = losers[1]
@@ -285,7 +416,7 @@ class MahjongTracker:
         provider_id = None
         if condition == 'ming_self_drawn': gang_type, description = 'ming_self_drawn', f"Gang: {declarer_name} (Self Ming)"
         elif condition == 'an_gang': gang_type, description = 'an_gang', f"Gang: {declarer_name} (Self An)"
-        else: 
+        else:
             gang_type, provider_id = 'ming_discard', condition
             provider_name = [p[1] for p in players if p[0] == provider_id][0]
             description = f"Gang: {declarer_name} from {provider_name} (Ming)"
@@ -353,7 +484,7 @@ class MahjongTracker:
         print(separator)
         for t in transactions:
             deltas = {t['player1_id']: t['player1_delta'], t['player2_id']: t['player2_delta'], t['player3_id']: t['player3_delta']}
-            
+
             for pid in p_ids:
                 match_totals[pid] += deltas.get(pid, 0.0)
 
@@ -365,7 +496,7 @@ class MahjongTracker:
                 color = self.GREEN if delta > 0 else self.RED if delta < 0 else self.RESET
                 cells.append(f"{color}{f'${delta:+.2f}':^12}{self.RESET}")
             print(f"| {desc_color}{row_desc:<50.50}{self.RESET} | {cells[0]} | {cells[1]} | {cells[2]} |")
-        
+
         print(separator)
 
         if running_totals is not None:
@@ -380,7 +511,7 @@ class MahjongTracker:
             total = totals_to_display.get(pid, 0.0)
             color = self.GREEN if total > 0 else self.RED if total < 0 else self.RESET
             total_cells.append(f"{color}{f'${total:+.2f}':^12}{self.RESET}")
-        
+
         print(f"| {label:<50} | {total_cells[0]} | {total_cells[1]} | {total_cells[2]} |")
         print(separator)
 
@@ -428,14 +559,14 @@ class MahjongTracker:
 
         session_totals_by_match = {}
         running_scores = {pid: 0.0 for pid in p_ids}
-        
+
         if transactions:
             current_match = transactions[0]['match_number']
             for t in transactions:
                 if t['match_number'] != current_match:
                     session_totals_by_match[current_match] = dict(running_scores)
                     current_match = t['match_number']
-                
+
                 deltas = {t['player1_id']: t['player1_delta'], t['player2_id']: t['player2_delta'], t['player3_id']: t['player3_delta']}
                 for pid in p_ids:
                     running_scores[pid] += deltas.get(pid, 0.0)
@@ -452,9 +583,9 @@ class MahjongTracker:
             clear_screen()
             match_num = all_match_numbers[page]
             print(f"--- Match #{match_num} Details ---")
-            
+
             self.display_transaction_table(session_id, match_num, players, running_totals=session_totals_by_match[match_num])
-            
+
             print(f"\nShowing Match {page + 1} of {len(all_match_numbers)}")
             nav_choices = []
             if page < len(all_match_numbers) - 1: nav_choices.append('Next Match')
@@ -472,7 +603,7 @@ class MahjongTracker:
         if not players: print("No players found."); input("Press Enter..."); return
         player_stats = {p[0]: {'name': p[1], 'net_gain': 0.0, 'wins': 0, 'losses': 0, 'zimo': 0, 'discards_made_for_win': 0, 'bao': 0, 'gangs': 0, '4_of_a_kind': 0, 'matches_played': set()} for p in players}
         hand_types = ["Dui Dui", "Quan Tong Zi", "Ping Hu", "Quan Tong Zi Dui Dui", "Da San Yuan", "Da Si Xi", "Dirty"]
-        for pid in player_stats: 
+        for pid in player_stats:
             for hand in hand_types: player_stats[pid][hand] = 0
         transactions_dicts = [dict(zip([c[0] for c in self.cursor.description], row)) for row in self.cursor.execute("SELECT * FROM transactions").fetchall()]
         for t in transactions_dicts:
@@ -490,20 +621,23 @@ class MahjongTracker:
                 if not winner_id_list: continue
                 winner_id = winner_id_list[0]
                 player_stats[winner_id]['wins'] += 1
-                if "(Self-Touch)" in t['description']: player_stats[winner_id]['zimo'] += 1
-                if "(Bao by" in t['description']:
-                    try:
-                        bao_name = re.search(r'\(Bao by (.*?)\)', t['description']).group(1)
-                        bao_id_list = [p[0] for p in players if p[1] == bao_name]
-                        if bao_id_list: player_stats[bao_id_list[0]]['bao'] += 1
-                    except (AttributeError, IndexError): pass
-                if "(from" in t['description']:
-                    try:
-                        discarder_name = re.search(r'\(from (.*?)\)', t['description']).group(1)
-                        discarder_id_list = [p[0] for p in players if p[1] == discarder_name]
-                        if discarder_id_list: player_stats[discarder_id_list[0]]['discards_made_for_win'] += 1
-                    except (AttributeError, IndexError): pass
-                for hand in hand_types: 
+
+                match = re.search(r'type=(\w+) discarder=(\w+) bao=(\w+)', t['description'])
+                if match:
+                    win_type, discarder_id_str, bao_id_str = match.groups()
+                    if win_type == 'self_draw':
+                        player_stats[winner_id]['zimo'] += 1
+
+                    if discarder_id_str != 'None':
+                        discarder_id = int(discarder_id_str)
+                        if discarder_id in player_stats:
+                            player_stats[discarder_id]['discards_made_for_win'] += 1
+
+                    if bao_id_str != 'None':
+                        bao_id = int(bao_id_str)
+                        if bao_id in player_stats:
+                            player_stats[bao_id]['bao'] += 1
+                for hand in hand_types:
                     if f"({hand}," in t['description']: player_stats[winner_id][hand] += 1
             elif t['description'].startswith("Gang:"):
                 declarer_name = t['description'].split(' ')[1]
