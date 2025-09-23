@@ -16,6 +16,7 @@ Enhancements as below:
 - SQLite (usually pre-installed on most systems)
 
 ### Clone the repository
+```bash
 git clone https://github.com/lucasnyc/mahjong-kuantan-style
 cd mahjong-kuantan-style
 python3 mahjong_tracker.py
