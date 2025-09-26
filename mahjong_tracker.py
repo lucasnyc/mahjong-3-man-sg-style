@@ -371,12 +371,12 @@ class MahjongTracker:
         fei_answer = inquirer.prompt([inquirer.List('fei', message=f"Fei count for {winner_name}", choices=list(range(0, 5)) + ["Back"], carousel=True)], theme=self.theme)
         if not fei_answer or fei_answer['fei'] == "Back": return False
         fei = fei_answer['fei']
-        hand_types = ["Dui Dui", "Quan Tong Zi", "Ping Hu", "Quan Tong Zi Dui Dui", "Da San Yuan", "Da Si Xi", "Dirty", "Back"]
+        hand_types = ["Zhaplang", "Dui Dui", "Quan Tong Zi", "Ping Hu", "Quan Tong Zi Dui Dui", "Da San Yuan", "Da Si Xi", "Dirty", "Tian Hu", "Di Hu", "Back"]
         hand_answer = inquirer.prompt([inquirer.List('hand', message="Hand Type", choices=hand_types, carousel=True)], theme=self.theme)
         if not hand_answer or hand_answer['hand'] == "Back": return False
         hand_type = hand_answer['hand']
         fan, bao_id = 0, None
-        is_big_hand = hand_type in ["Da San Yuan", "Da Si Xi", "Dirty"]
+        is_big_hand = hand_type in ["Da San Yuan", "Da Si Xi", "Dirty", "Tian Hu", "Di Hu"]
         if is_big_hand:
             fan = 10
             if win_type == 'discard': bao_id = discarder_id
@@ -607,7 +607,7 @@ class MahjongTracker:
         players = self.get_all_players()
         if not players: print("No players found."); input("Press Enter..."); return
         player_stats = {p[0]: {'name': p[1], 'net_gain': 0.0, 'wins': 0, 'losses': 0, 'zimo': 0, 'discards_made_for_win': 0, 'bao': 0, 'gangs': 0, '4_of_a_kind': 0, 'matches_played': set()} for p in players}
-        hand_types = ["Dui Dui", "Quan Tong Zi", "Ping Hu", "Quan Tong Zi Dui Dui", "Da San Yuan", "Da Si Xi", "Dirty"]
+        hand_types = ["Zhaplang", "Dui Dui", "Quan Tong Zi", "Ping Hu", "Quan Tong Zi Dui Dui", "Da San Yuan", "Da Si Xi", "Dirty", "Tian Hu", "Di Hu"]
         for pid in player_stats:
             for hand in hand_types: player_stats[pid][hand] = 0
         transactions_dicts = [dict(zip([c[0] for c in self.cursor.description], row)) for row in self.cursor.execute("SELECT * FROM transactions").fetchall()]
